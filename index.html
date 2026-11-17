@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#050b12">
+  <title>入口 · 认知—运动行为量化原型</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #050b12;
+      --panel: rgba(13, 25, 37, 0.82);
+      --panel-strong: #0d1925;
+      --line: rgba(126, 176, 196, 0.18);
+      --line-strong: rgba(126, 176, 196, 0.34);
+      --text: #e9f2f4;
+      --muted: #93aab2;
+      --accent: #6ee7d8;
+      --accent-ink: #052c2a;
+      --warm: #f3c77b;
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { min-height: 100%; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      color: var(--text);
+      font-family: system-ui, sans-serif;
+      background:
+        radial-gradient(circle at 12% 0%, rgba(32, 112, 120, 0.24), transparent 38rem),
+        radial-gradient(circle at 92% 12%, rgba(133, 91, 37, 0.16), transparent 30rem),
+        var(--bg);
+      line-height: 1.65;
+    }
+
+    a { color: inherit; }
+
+    main {
+      width: min(1120px, 100%);
+      margin: 0 auto;
+      padding: 54px 24px 34px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 18px;
+      color: var(--accent);
+      font-size: 0.78rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 24px;
+      height: 1px;
+      background: var(--accent);
+    }
+
+    h1 {
+      max-width: 860px;
+      margin: 0;
+      font-size: clamp(2.1rem, 6vw, 4.4rem);
+      font-weight: 650;
+      letter-spacing: -0.055em;
+      line-height: 1.05;
+    }
+
+    .lead {
+      max-width: 760px;
+      margin: 22px 0 0;
+      color: var(--muted);
+      font-size: clamp(1rem, 2.2vw, 1.18rem);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 30px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 46px;
+      padding: 0 18px;
+      border: 1px solid var(--line-strong);
+      border-radius: 999px;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.025);
+      font-size: 0.96rem;
+      font-weight: 650;
+      text-decoration: none;
+      transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+      background: rgba(110, 231, 216, 0.08);
+      transform: translateY(-1px);
+    }
+
+    .btn.primary {
+      border-color: var(--accent);
+      color: var(--accent-ink);
+      background: var(--accent);
+    }
+
+    .btn.primary:hover { background: #95f2e6; }
+
+    .btn:focus-visible,
+    .card:focus-visible {
+      outline: 2px solid var(--warm);
+      outline-offset: 3px;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 22px;
+    }
+
+    .badges span {
+      padding: 5px 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      font-size: 0.76rem;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin: 44px 0 22px;
+    }
+
+    .metric {
+      min-height: 112px;
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel);
+    }
+
+    .metric strong {
+      display: block;
+      color: var(--accent);
+      font-size: clamp(1.45rem, 3vw, 2rem);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.04em;
+      line-height: 1.1;
+    }
+
+    .metric span {
+      display: block;
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 18px;
+      margin: 36px 0 14px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 650;
+      letter-spacing: 0.01em;
+    }
+
+    .section-head p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .card {
+      display: block;
+      min-height: 154px;
+      padding: 20px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: linear-gradient(145deg, rgba(19, 36, 51, 0.92), rgba(8, 18, 28, 0.92));
+      text-decoration: none;
+      transition: border-color 160ms ease, transform 160ms ease, background 160ms ease;
+    }
+
+    .card:hover {
+      border-color: var(--line-strong);
+      background: linear-gradient(145deg, rgba(23, 48, 62, 0.98), rgba(9, 21, 31, 0.98));
+      transform: translateY(-2px);
+    }
+
+    .card .index {
+      color: var(--warm);
+      font-size: 0.72rem;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.14em;
+    }
+
+    .card h3 {
+      margin: 26px 0 6px;
+      font-size: 1.04rem;
+      font-weight: 650;
+    }
+
+    .card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.83rem;
+    }
+
+    .package {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 8px;
+      margin-top: 28px;
+      padding: 14px 16px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .package code {
+      color: var(--text);
+      font-family: ui-monospace, monospace;
+      font-size: 0.82rem;
+      overflow-wrap: anywhere;
+    }
+
+    footer {
+      margin-top: 38px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    footer p { margin: 0 0 6px; }
+
+    @media (max-width: 760px) {
+      main { padding: 36px 18px 28px; }
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid { grid-template-columns: 1fr; }
+      .card { min-height: 0; }
+      .card h3 { margin-top: 16px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .btn, .card { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">motor-cog-probe · Phase 0–5 · 本地静态成品</p>
+      <h1>认知—运动行为量化原型</h1>
+      <p class="lead">
+        一个从浏览器实验采集、合成数据、Python 分析到四章报告的完整研究原型。
+        所有实验在本机浏览器运行，默认数据为仿真数据。
+      </p>
+      <div class="actions">
+        <a class="btn primary" href="web/index.html" target="_blank" rel="noopener">打开实验</a>
+        <a class="btn" href="analysis/results/final_report.md" target="_blank" rel="noopener">阅读最终报告</a>
+        <a class="btn" href="README.md" target="_blank" rel="noopener">查看 README</a>
+      </div>
+      <div class="badges">
+        <span>演示数据（仿真）</span>
+        <span>非医疗器械 · 不用于诊断或治疗</span>
+        <span>无网络 · 无后端</span>
+        <span>data_version 1.4</span>
+      </div>
+    </header>
+
+    <section class="metrics" aria-label="关键结果">
+      <div class="metric">
+        <strong>0.889</strong>
+        <span>Logistic LOO AUC</span>
+      </div>
+      <div class="metric">
+        <strong>6.07</strong>
+        <span>Fitts TP · bit/s</span>
+      </div>
+      <div class="metric">
+        <strong>99/99</strong>
+        <span>最终全链路 E2E</span>
+      </div>
+      <div class="metric">
+        <strong>10</strong>
+        <span>300 dpi 结果图</span>
+      </div>
+    </section>
+
+    <div class="section-head">
+      <h2>快捷入口</h2>
+      <p>全部为本地文件，不加载外部资源</p>
+    </div>
+
+    <section class="grid" aria-label="快捷入口">
+      <a class="card" href="web/index.html" target="_blank" rel="noopener">
+        <span class="index">01</span>
+        <h3>实验端</h3>
+        <p>知情同意 → 校准 → SRT → Go/No-Go → 指向 → Fitts → 30 秒追踪。</p>
+      </a>
+      <a class="card" href="analysis/results/final_report.md" target="_blank" rel="noopener">
+        <span class="index">02</span>
+        <h3>最终报告</h3>
+        <p>四章报告：系统实现、实验验证、结果讨论、医学用途与 AI 边界。</p>
+      </a>
+      <a class="card" href="analysis/results/test_summary.md" target="_blank" rel="noopener">
+        <span class="index">03</span>
+        <h3>测试汇总</h3>
+        <p>99/99 全链路、27/27 Phase 2/3、60/60 自检、4/4 复现哈希。</p>
+      </a>
+      <a class="card" href="analysis/results/compliance.md" target="_blank" rel="noopener">
+        <span class="index">04</span>
+        <h3>合规声明</h3>
+        <p>离线、无外链、无商业名称、无主题计时器与数据隐私边界。</p>
+      </a>
+      <a class="card" href="analysis/figures/fig07_fitts_mtid.png" target="_blank" rel="noopener">
+        <span class="index">05</span>
+        <h3>结果图表</h3>
+        <p>查看 Fitts MT–ID 回归图；项目内共 10 张 300 dpi PNG。</p>
+      </a>
+      <a class="card" href="README.md" target="_blank" rel="noopener">
+        <span class="index">06</span>
+        <h3>运行与数据字典</h3>
+        <p>三条核心命令、四张 CSV 字段、21 个特征与复现方式。</p>
+      </a>
+    </section>
+
+    <div class="package">
+      <span>完整成品压缩包：</span>
+      <code>outputs/motor-cog-probe-final.zip</code>
+      <span>（位于工作区根目录）</span>
+    </div>
+
+    <footer>
+      <p>本页是离线入口，不包含脚本、外链或远程资源；实验数据只写入当前浏览器的 localStorage，导出时在本机生成 CSV。</p>
+      <p>仅用于学习、方法演示与工程验证；非医疗器械，不用于诊断、治疗、筛查、监护或临床决策。合成数据结果不可外推为真实人群结论。</p>
+    </footer>
+  </main>
+</body>
+</html>
