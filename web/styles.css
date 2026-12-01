@@ -46,6 +46,9 @@ body {
 
 body {
   min-height: 100vh;
+  min-height: 100dvh;
+  /* 移动端防双击缩放：任务舞台另有 touch-action: none，此处只拦截 double-tap zoom */
+  touch-action: manipulation;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   font-size: 16px;
   line-height: 1.55;
@@ -95,7 +98,8 @@ body {
 
 .screen {
   min-height: 100vh;
-  padding: 40px 32px 48px;
+  min-height: 100dvh;
+  padding: calc(40px + env(safe-area-inset-top)) calc(32px + env(safe-area-inset-right)) calc(48px + env(safe-area-inset-bottom)) calc(32px + env(safe-area-inset-left));
   display: flex;
   align-items: flex-start;
   justify-content: center;
@@ -251,7 +255,8 @@ input[type="number"] {
   background: rgba(5, 9, 14, 0.85);
   color: var(--text);
   font: inherit;
-  font-size: 15px;
+  /* iOS Safari 在输入框字号小于 16px 时会自动放大页面，故固定为 16px */
+  font-size: 16px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -537,12 +542,14 @@ button.danger:hover:not(:disabled) {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  padding: 22px 30px 16px;
+  min-height: 100dvh;
+  padding: calc(22px + env(safe-area-inset-top)) calc(30px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(30px + env(safe-area-inset-left));
   background:
     radial-gradient(900px 480px at 50% -12%, rgba(53, 224, 166, 0.05), transparent 65%),
     #05080c;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .task-top {
@@ -1030,5 +1037,45 @@ body.demo .screen {
 
   body.demo .screen {
     padding-top: 76px;
+  }
+}
+
+/* ---- Phone portrait (<=480px) ---- */
+
+@media (max-width: 480px) {
+  .screen {
+    padding: calc(26px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(34px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+  }
+
+  .panel {
+    padding: 22px 18px 20px;
+  }
+
+  h2 {
+    font-size: 1.08rem;
+  }
+
+  .device-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .device-grid div {
+    border-right: 0;
+  }
+
+  .figure-card canvas {
+    height: 200px;
+  }
+
+  .task-screen {
+    padding: calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
+  }
+
+  .task-top {
+    font-size: 12px;
+  }
+
+  .task-progress {
+    font-size: 12px;
   }
 }

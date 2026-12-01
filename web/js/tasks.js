@@ -1217,6 +1217,13 @@
     if (active && !document.fullscreenElement) interruptTask('已退出全屏，任务区域尺寸可能已改变。');
   }
 
+  // 移动端旋转屏幕或桌面拖拽窗口都会改变任务区域几何；
+  // 刺激坐标依赖实时 rect，尺寸突变会污染数据，故与退出全屏同策略直接中断。
+  // interruptTask 内部有 active 守卫，非任务状态下调用无副作用。
+  function onResizeChange() {
+    if (active) interruptTask('检测到窗口尺寸变化（如旋转屏幕），为保证刺激几何一致，任务已中断。');
+  }
+
   function completeTask() {
     active = false;
     state = 'done';
@@ -1278,6 +1285,7 @@
     document.addEventListener('keydown', onKeyDown, { passive: false });
     document.addEventListener('visibilitychange', onVisibilityChange);
     document.addEventListener('fullscreenchange', onFullscreenChange);
+    window.addEventListener('resize', onResizeChange);
     initialized = true;
   }
 
