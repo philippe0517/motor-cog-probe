@@ -115,14 +115,17 @@
     });
     var slope = sxx > 0 ? sxy / sxx : null;
     var intercept = slope === null ? null : my - slope * mx;
-    var ssRes = 0;
-    var ssTot = 0;
-    points.forEach(function (p) {
-      var predicted = intercept + slope * p.id;
-      ssRes += (p.mt - predicted) * (p.mt - predicted);
-      ssTot += (p.mt - my) * (p.mt - my);
-    });
-    var r2 = ssTot > 0 ? 1 - ssRes / ssTot : null;
+    var r2 = null;
+    if (slope !== null) {
+      var ssRes = 0;
+      var ssTot = 0;
+      points.forEach(function (p) {
+        var predicted = intercept + slope * p.id;
+        ssRes += (p.mt - predicted) * (p.mt - predicted);
+        ssTot += (p.mt - my) * (p.mt - my);
+      });
+      r2 = ssTot > 0 ? 1 - ssRes / ssTot : null;
+    }
 
     var conditions = CONDITIONS.map(function (cond) {
       var group = points.filter(function (p) { return p.condition === cond.name; });

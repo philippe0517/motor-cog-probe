@@ -469,6 +469,11 @@
     hideStimuli();
 
     var stageRect = T.stage.getBoundingClientRect();
+    // 预先用最大条件（A=600, W=80）检查可用区域，避免目标被裁到屏幕外。
+    if (!fittsCandidates(stageRect, 600, 40).length) {
+      abortFittsLayout();
+      return;
+    }
     fittsStartCenter = {
       x: stageRect.left + stageRect.width / 2,
       y: stageRect.top + stageRect.height - 90
@@ -594,8 +599,8 @@
     hideStimuli();
     T.stage.classList.add('hidden');
     if (session && trackingTrialData) {
-      trackingTargetRows.forEach(function (row) { Storage.addTrajectory(row); });
-      trackingCursorRows.forEach(function (row) { Storage.addTrajectory(row); });
+      // 目标轨迹与指针轨迹一次性写入，避免 30 秒任务结束时数千次全表重写。
+      Storage.addTrajectories(trackingTargetRows.concat(trackingCursorRows));
       trackingTrialData.timestamp = new Date().toISOString();
       Storage.addTrial(trackingTrialData);
     }
@@ -748,25 +753,26 @@
     var session = Storage.getSession();
     if (!session) return;
     var last = -Infinity;
-    var sample = 0;
+    var rows = [];
     points.forEach(function (point) {
       var t = point.t - onset;
       if (!Number.isFinite(t) || t < 0) return;
       if (t - last < TRAJECTORY_MIN_MS) return;
-      Storage.addTrajectory({
+      rows.push({
         subject_id: session.subject_id,
         session_id: session.session_id,
         task: task,
         trial_index: trialIndex,
-        sample_index: sample,
+        sample_index: rows.length,
         t_ms: Math.round(t),
         x: Math.round(point.x * 100) / 100,
         y: Math.round(point.y * 100) / 100,
         data_source: 'real'
       });
       last = t;
-      sample += 1;
     });
+    // 每个试次只写一次 localStorage，避免逐点重写整张表导致 O(n²) 卡顿。
+    Storage.addTrajectories(rows);
   }
 
   function beginTask(task) {
@@ -933,6 +939,8 @@
     if (!active || state !== 'pointing-aim' || !targetGeom) return;
     event.preventDefault();
     var now = performance.now();
+    // 抑制“上一次点击后新目标立即出现”造成的双击误采：前 100 ms 的点击不记录。
+    if (now - targetAt < 100) return;
     var clickX = event.clientX;
     var clickY = event.clientY;
     var dx = clickX - targetGeom.x;
@@ -978,6 +986,50 @@
     beginPointingTrial();
   }
 
+  function fittsCandidates(stageRect, A, r) {
+    var margin = 16;
+    var startX = stageRect.left + stageRect.width / 2;
+    var startY = stageRect.top + stageRect.height - 90;
+    var minX = stageRect.left + margin + r;
+    var maxX = stageRect.right - margin - r;
+    var minY = stageRect.top + margin + r;
+    var maxY = stageRect.bottom - margin - r;
+    var candidates = [];
+    // 在 5°–65° 内寻找仍在可用区域内、且振幅恰为 A 的目标位置。
+    for (var deg = 5; deg <= 65; deg += 1) {
+      var rad = deg * Math.PI / 180;
+      for (var side = -1; side <= 1; side += 2) {
+        var x = startX + side * A * Math.cos(rad);
+        var y = startY - A * Math.sin(rad);
+        if (x >= minX && x <= maxX && y >= minY && y <= maxY) {
+          candidates.push({ x: x, y: y, angle_deg: deg });
+        }
+      }
+    }
+    return candidates;
+  }
+
+  function chooseFittsTarget(stageRect, A, r) {
+    var candidates = fittsCandidates(stageRect, A, r);
+    if (!candidates.length) return null;
+    return candidates[Math.floor(Math.random() * candidates.length)];
+  }
+
+  function abortFittsLayout() {
+    active = false;
+    cancelLoop();
+    hideStimuli();
+    state = 'prep';
+    T.stage.classList.add('hidden');
+    T.block.classList.add('hidden');
+    T.prep.classList.remove('hidden');
+    T.prepTitle.textContent = '窗口空间不足';
+    T.prepText.textContent = '当前可用区域无法容纳 600 px 振幅的 Fitts 目标。请把窗口放大或进入全屏，然后点击下面的按钮重新检测；本次不会写入无效试次。';
+    T.startBtn.textContent = '重新检测窗口';
+    T.startBtn.disabled = false;
+    T.status.textContent = '请扩大窗口或进入全屏';
+  }
+
   function onFittsStartDown(event) {
     if (!active || state !== 'fitts-start' || !fittsStartCenter) return;
     event.preventDefault();
@@ -986,10 +1038,13 @@
     var stageRect = T.stage.getBoundingClientRect();
     var A = trial.A;
     var W = trial.W;
-    var side = Math.random() < 0.5 ? -1 : 1;
-    var angle = (5 + Math.random() * 30) * Math.PI / 180;
-    var x = fittsStartCenter.x + side * A * Math.cos(angle);
-    var y = fittsStartCenter.y - A * Math.sin(angle);
+    var point = chooseFittsTarget(stageRect, A, W / 2);
+    if (!point) {
+      abortFittsLayout();
+      return;
+    }
+    var x = point.x;
+    var y = point.y;
     fittsTargetGeom = { x: x, y: y, r: W / 2, condition: trial.condition, A: A, W: W };
     T.fittsStart.classList.add('hidden');
     T.fittsTarget.style.width = W + 'px';
@@ -1010,6 +1065,8 @@
     if (!active || state !== 'fitts-aim' || !fittsTargetGeom) return;
     event.preventDefault();
     var now = performance.now();
+    // MT < 100 ms 的点击无法代表一次指向运动；直接忽略，避免污染数据。
+    if (now - fittsStartAt < 100) return;
     var clickX = event.clientX;
     var clickY = event.clientY;
     var dx = clickX - fittsTargetGeom.x;
@@ -1146,6 +1203,29 @@
     finishAll();
   }
 
+  function interruptTask(reason) {
+    if (!active) return;
+    var task = currentTask;
+    active = false;
+    cancelLoop();
+    hideStimuli();
+    state = 'prep';
+    if (task) showPrep(task);
+    T.prepTitle.textContent = '任务已中断';
+    T.prepText.textContent = reason +
+      ' 本次未完成的试次不会保存，已完成的试次会保留。请保持本标签页在前台，然后点击下方按钮重新开始。';
+    T.startBtn.textContent = '重新开始';
+    T.status.textContent = '任务已中断';
+  }
+
+  function onVisibilityChange() {
+    if (document.hidden) interruptTask('检测到页面切换到后台。');
+  }
+
+  function onFullscreenChange() {
+    if (active && !document.fullscreenElement) interruptTask('已退出全屏，任务区域尺寸可能已改变。');
+  }
+
   function completeTask() {
     active = false;
     state = 'done';
@@ -1205,6 +1285,8 @@
     T.target.addEventListener('pointerdown', onCalibrationDown);
     T.fittsStart.addEventListener('pointerdown', onFittsStartDown);
     document.addEventListener('keydown', onKeyDown, { passive: false });
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    document.addEventListener('fullscreenchange', onFullscreenChange);
     initialized = true;
   }
 

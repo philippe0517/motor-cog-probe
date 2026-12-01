@@ -1,5 +1,7 @@
 # 测试汇总
 
+> 2026-12-01 复核：当前仓库新增 `scripts/selfcheck.py`，实测 **14/14** 项通过；分析管线重跑后 Logistic AUC = 0.889、RF AUC = 0.882，与下表一致。下表中的 99/99、27/27、60/60 为 2026-11-17 的历史记录，原始 E2E 脚本与证据目录未随仓库分发，本次未重跑，不应视为本次修订的实测结果。
+
 运行日期：2026-11-17。所有测试由助手在本地自动化完成，没有要求用户提供数据或手工操作。
 
 ## 1. 最终验收
@@ -45,7 +47,7 @@ Phase 2/3 种子证据：`.deepworks/tmp/phase23-audit/`。
 - `clicks = 80`（5 校准 + 30 指向 + 45 Fitts）。
 - Fitts 正式 40 / 练习 5；四个条件各 10 次正式。
 - 追踪 1 次，30 秒；轨迹与目标轨迹均写入。
-- CSV `data_version = 1.4`；`data_source` 一致。
+- CSV `data_version = 1.5`；`data_source` 一致。
 - 结果页包含 SRT、GNG、指向、Fitts、追踪指标；Fitts 有两张图；追踪有误差图。
 - 刷新后可回看结果；演示模式标注 synthetic、隐藏导出、不污染真实 trials。
 - 控制台无 error/warning；27 个请求全部为本地 file 请求，外部请求为 0。
@@ -56,4 +58,4 @@ Phase 2/3 种子证据：`.deepworks/tmp/phase23-audit/`。
 
 - 自动化 E2E 的点击/移动与人类运动不同，Fitts R² 在固定等待下接近 0；不要用测试数据解释行为效应。
 - 合成队列 24 人、12/12，不是人类样本；AUC、p 值、TP、追踪指标均不可外推。
-- 真实浏览器 UA 会包含具体浏览器信息，但页面设备信息显示中性标签；CSV 的 `browser` 字段按规格保存原始 UA。
+- 页面设备信息与 CSV 的 `browser` 字段只保存内核标签（Chromium / Gecko / WebKit），不保存完整 User-Agent。

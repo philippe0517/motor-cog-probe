@@ -74,6 +74,8 @@ def train(features, out_dir):
     y = (frame["group"] == "fatigue").astype(int).to_numpy()
     x = frame[FEATURES].astype(float).to_numpy()
     n = len(frame)
+    if len(np.unique(y)) < 2:
+        raise ValueError("训练数据只包含一个分组，无法计算 AUC；请检查 kss/sleep_hours 分组规则。")
     cv, cv_name = _splits(y, n)
 
     logistic_prob = cross_val_predict(_pipeline(), x, y, cv=cv, method="predict_proba")[:, 1]

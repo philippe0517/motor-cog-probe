@@ -4,12 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#04070a">
+  <meta name="referrer" content="no-referrer">
   <title>认知-运动功能量化原型 · motor-cog-probe</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <div id="demoBanner" class="demo-banner hidden">演示数据（仿真） · 非真实被试结果 · 不写入本机会话</div>
+  <div id="storageBanner" class="demo-banner storage-banner hidden" role="alert">
+    本机存储写入失败（可能空间不足或浏览器禁用了 localStorage）。请立即导出 CSV，否则新数据可能丢失。
+  </div>
 
   <main id="app">
     <section id="consentScreen" class="screen consent-screen">
@@ -30,16 +34,16 @@
 
         <div class="form-grid">
           <label>被试编号
-            <input id="subjectId" type="text" maxlength="24" autocomplete="off" placeholder="留空自动生成">
+            <input id="subjectId" type="text" maxlength="24" autocomplete="off" spellcheck="false" placeholder="留空自动生成">
           </label>
           <label>KSS 困倦评分（1–9）
-            <input id="kss" type="number" min="1" max="9" step="1" value="5">
+            <input id="kss" type="number" inputmode="numeric" min="1" max="9" step="1" value="5" autocomplete="off">
           </label>
           <label>昨夜睡眠（小时）
-            <input id="sleepHours" type="number" min="0" max="24" step="0.5" value="7.5">
+            <input id="sleepHours" type="number" inputmode="decimal" min="0" max="24" step="0.5" value="7.5" autocomplete="off">
           </label>
           <label>咖啡因（mg，可选）
-            <input id="caffeineMg" type="number" min="0" max="1000" step="10" value="0">
+            <input id="caffeineMg" type="number" inputmode="numeric" min="0" max="1000" step="10" value="0" autocomplete="off">
           </label>
         </div>
 
@@ -111,7 +115,7 @@
         <button id="blockStartBtn" class="primary">开始正式试次</button>
       </div>
 
-      <div id="taskStatus" class="task-status"></div>
+      <div id="taskStatus" class="task-status" role="status" aria-live="polite"></div>
     </section>
 
     <section id="resultsScreen" class="screen results-screen hidden">

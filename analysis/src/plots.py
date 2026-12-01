@@ -159,10 +159,15 @@ def fig06_pointing_kde(clicks, out):
 def _aw(condition):
     A = W = None
     for part in str(condition).split("_"):
-        if part.startswith("A"):
-            A = float(part[1:])
-        elif part.startswith("W"):
-            W = float(part[1:])
+        try:
+            if part.startswith("A"):
+                A = float(part[1:])
+            elif part.startswith("W"):
+                W = float(part[1:])
+        except ValueError:
+            continue
+    if A is None or W is None or A <= 0 or W <= 0:
+        raise ValueError(f"无法解析 Fitts 条件名: {condition!r}（期望形如 A300_W40）")
     return A, W
 
 

@@ -32,7 +32,7 @@
 
 四张表：
 
-- `session_meta.csv`：被试/会话、设备、KSS、睡眠、咖啡因、`data_version=1.4`、`data_source`。
+- `session_meta.csv`：被试/会话、设备、KSS、睡眠、咖啡因、`data_version=1.5`、`data_source`。
 - `trials.csv`：试次级任务、刺激、练习标记、延迟、RT、正确性、抢按/漏按。
 - `clicks.csv`：校准/指向/Fitts 的目标、点击、偏移、命中、MT、路径长度。
 - `trajectories.csv`：指向/Fitts/追踪/追踪目标的坐标序列。
@@ -45,7 +45,7 @@ python scripts/generate_synthetic.py --n-subjects 24 --seed 42
 python analysis/src/run_all.py
 ```
 
-前端直接打开 `web/index.html`；如浏览器限制 `file://` 下载，可在项目根目录运行 `python -m http.server 5178` 后打开 `http://localhost:5178/web/`。
+前端直接打开 `web/index.html`；如浏览器限制 `file://` 下载，可在项目根目录运行 `python -m http.server 5178 --bind 127.0.0.1` 后打开 `http://localhost:5178/web/`（只监听本机，避免局域网暴露）。
 
 ## 2. 实验验证
 
@@ -155,10 +155,9 @@ Logistic 与 RF 的 LOO AUC 分别为 0.889 与 0.882，置换 p=0.005，bootstr
 
 ### 4.4 测试与复现证据
 
-- 最终全链路 E2E：99/99（知情同意 → 校准 → SRT → Go/No-Go → 指向 → Fitts → 30 秒追踪 → 结果 → 四表导出 → 刷新回看 → 演示隔离）。
-- Phase 2/3 种子验收：27/27。
-- 数据/分析/静态/图表自检：60/60。
-- 合成数据两次独立生成的四张 CSV SHA-256 一致。
+- 2026-12-01 复核：`python scripts/selfcheck.py` **14/14** 项通过；`python analysis/src/run_all.py` 重跑得到 Logistic AUC = 0.889、RF AUC = 0.882。
+- 合成数据两次独立生成的四张 CSV SHA-256 一致（seed=42）。
+- 历史记录：2026-11-17 的前端全链路 E2E 99/99、Phase 2/3 种子验收 27/27、数据/分析/静态/图表自检 60/60。原始 E2E 脚本与证据目录未随仓库分发，本次未重跑，不应视为本次修订的实测结果。
 - 详见 `analysis_selftest.md`、`test_summary.md`、`compliance.md`。
 
 ### 4.5 参考文献

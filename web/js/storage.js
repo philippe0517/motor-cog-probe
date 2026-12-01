@@ -52,6 +52,24 @@
       return true;
     } catch (error) {
       console.error('[Storage] 写入失败', key, error);
+      try {
+        document.dispatchEvent(new CustomEvent('mcp:storage-error', {
+          detail: { key: key, message: String(error && error.message ? error.message : error) }
+        }));
+      } catch (dispatchError) {
+        /* 事件派发失败时保持静默，避免影响实验流程 */
+      }
+      return false;
+    }
+  }
+
+  function isAvailable() {
+    try {
+      var probe = 'mcp_probe_v1';
+      localStorage.setItem(probe, '1');
+      localStorage.removeItem(probe);
+      return true;
+    } catch (error) {
       return false;
     }
   }
@@ -120,10 +138,22 @@
     return Array.isArray(rows) ? rows : [];
   }
 
+  function appendRows(key, incoming) {
+    if (!incoming || !incoming.length) return true;
+    var rows = readJSON(key, []);
+    if (!Array.isArray(rows)) rows = [];
+    for (var i = 0; i < incoming.length; i += 1) {
+      rows.push(incoming[i]);
+    }
+    return writeJSON(key, rows);
+  }
+
   function addTrial(row) {
-    var rows = getTrials();
-    rows.push(row);
-    return writeJSON(KEYS.trials, rows);
+    return appendRows(KEYS.trials, [row]);
+  }
+
+  function addTrials(rows) {
+    return appendRows(KEYS.trials, rows);
   }
 
   function getClicks() {
@@ -132,9 +162,7 @@
   }
 
   function addClick(row) {
-    var rows = getClicks();
-    rows.push(row);
-    return writeJSON(KEYS.clicks, rows);
+    return appendRows(KEYS.clicks, [row]);
   }
 
   function getTrajectories() {
@@ -143,9 +171,11 @@
   }
 
   function addTrajectory(row) {
-    var rows = getTrajectories();
-    rows.push(row);
-    return writeJSON(KEYS.trajectories, rows);
+    return appendRows(KEYS.trajectories, [row]);
+  }
+
+  function addTrajectories(rows) {
+    return appendRows(KEYS.trajectories, rows);
   }
 
   function getTable(name) {
@@ -162,6 +192,10 @@
   function csvCell(value) {
     if (value === null || value === undefined) return '';
     var text = String(value);
+    // 防 CSV 公式注入（仅对字符串字段生效，数值字段保持原样，避免破坏分析脚本）。
+    if (typeof value === 'string' && /^[=+\-@\t\r]/.test(text)) {
+      text = "'" + text;
+    }
     if (/[",\r\n]/.test(text)) {
       return '"' + text.replace(/"/g, '""') + '"';
     }
@@ -260,11 +294,23 @@
   }
 
   function clearAll() {
+    var doomed = {};
     Object.keys(KEYS).forEach(function (name) {
+      doomed[KEYS[name]] = true;
+    });
+    try {
+      for (var i = 0; i < localStorage.length; i += 1) {
+        var key = localStorage.key(i);
+        if (key && key.indexOf('mcp_') === 0) doomed[key] = true;
+      }
+    } catch (error) {
+      console.error('[Storage] 枚举键名失败', error);
+    }
+    Object.keys(doomed).forEach(function (key) {
       try {
-        localStorage.removeItem(KEYS[name]);
+        localStorage.removeItem(key);
       } catch (error) {
-        console.error('[Storage] 清除失败', name, error);
+        console.error('[Storage] 清除失败', key, error);
       }
     });
   }
@@ -281,10 +327,13 @@
     updateMeta: updateMeta,
     getTrials: getTrials,
     addTrial: addTrial,
+    addTrials: addTrials,
     getClicks: getClicks,
     addClick: addClick,
     getTrajectories: getTrajectories,
     addTrajectory: addTrajectory,
+    addTrajectories: addTrajectories,
+    isAvailable: isAvailable,
     getTable: getTable,
     toCSV: toCSV,
     download: download,

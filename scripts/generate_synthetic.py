@@ -65,11 +65,11 @@ def make_session(subject_index, group, effect_size, rng):
         "dpr": 1,
         "refresh_hz": 60,
         "input_device": "mouse",
-        "browser": "Chromium",
+        "browser": "Chromium 内核",
         "kss": kss,
         "sleep_hours": sleep,
         "caffeine_mg": caffeine,
-        "data_version": "1.4",
+        "data_version": "1.5",
         "data_source": "synthetic",
     }, started, fatigue, kss, sleep
 

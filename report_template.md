@@ -15,7 +15,7 @@
 ### 1.2 系统结构
 
 - 前端：`web/index.html`、`web/js/*.js`、`web/styles.css`；原生 HTML/CSS/JS；`requestAnimationFrame` + `performance.now()`；`pointermove` + `getCoalescedEvents()`；`localStorage`；四表 CSV。
-- 数据层：`session_meta.csv`、`trials.csv`、`clicks.csv`、`trajectories.csv`；`data_version = {{1.4}}`；`data_source`。
+- 数据层：`session_meta.csv`、`trials.csv`、`clicks.csv`、`trajectories.csv`；`data_version = {{1.5}}`；`data_source`。
 - 分析层：`analysis/src/preprocess.py`、`features.py`、`model.py`、`plots.py`、`run_all.py`。
 - 输出：特征表、模型 JSON、10 张 300 dpi 图、报告与自检。
 

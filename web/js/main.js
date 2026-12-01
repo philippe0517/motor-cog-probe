@@ -17,6 +17,17 @@
     });
   }
 
+  function sanitizeSubject(value) {
+    return String(value === null || value === undefined ? '' : value)
+      .replace(/[\u0000-\u001f\u007f]/g, '')
+      .trim()
+      .slice(0, 24);
+  }
+
+  function showStorageWarning() {
+    if (els.storageBanner) els.storageBanner.classList.remove('hidden');
+  }
+
   function fmtDate(iso) {
     if (!iso) return '—';
     var date = new Date(iso);
@@ -76,11 +87,11 @@
     var kss = Number(els.kss.value);
     var sleep = Number(els.sleepHours.value);
     var caffeine = els.caffeineMg.value === '' ? 0 : Number(els.caffeineMg.value);
-    var subject = els.subjectId.value.trim();
+    var subject = sanitizeSubject(els.subjectId.value);
     var validKss = Number.isInteger(kss) && kss >= 1 && kss <= 9;
     var validSleep = Number.isFinite(sleep) && sleep >= 0 && sleep <= 24;
     var validCaffeine = Number.isFinite(caffeine) && caffeine >= 0 && caffeine <= 1000;
-    var validSubject = subject.length <= 24;
+    var validSubject = subject.length > 0 || els.subjectId.value.trim().length === 0;
     els.startBtn.disabled = !(consent && validKss && validSleep && validCaffeine && validSubject);
   }
 
@@ -170,7 +181,7 @@
     var kss = Number(els.kss.value);
     var sleep = Number(els.sleepHours.value);
     var caffeine = els.caffeineMg.value === '' ? 0 : Number(els.caffeineMg.value);
-    var subject = els.subjectId.value.trim() || Storage.newSubjectId();
+    var subject = sanitizeSubject(els.subjectId.value) || Storage.newSubjectId();
     var meta = {
       subject_id: subject,
       session_id: Storage.newSessionId(),
@@ -180,11 +191,12 @@
       dpr: device.dpr,
       refresh_hz: device.refresh_hz,
       input_device: device.input_device,
-      browser: device.browser,
+      // 只保存内核标签，不保存完整 UA，减少设备指纹信息。
+      browser: Stats.browserLabel(device.browser),
       kss: kss,
       sleep_hours: sleep,
       caffeine_mg: caffeine,
-      data_version: '1.4',
+      data_version: '1.5',
       data_source: 'real'
     };
 
@@ -407,10 +419,21 @@
       });
     });
 
+    // 只在实验界面禁用右键（避免任务中误触）；同意页和结果页保留浏览器默认行为。
     document.addEventListener('contextmenu', function (event) {
-      event.preventDefault();
+      if (els.taskScreen && !els.taskScreen.classList.contains('hidden')) {
+        event.preventDefault();
+      }
     });
     document.addEventListener('pointerdown', onFirstPointer, true);
+    document.addEventListener('mcp:storage-error', showStorageWarning);
+
+    window.addEventListener('beforeunload', function (event) {
+      if (typeof Tasks !== 'undefined' && Tasks.isActive()) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    });
   }
 
   function init() {
@@ -444,6 +467,9 @@
     els.resultsExportBtn = $('resultsExportBtn');
     els.resultsExportPanel = $('resultsExportPanel');
     els.demoBanner = $('demoBanner');
+    els.storageBanner = $('storageBanner');
+
+    if (!Storage.isAvailable()) showStorageWarning();
 
     device = Stats.deviceInfo();
     bind();

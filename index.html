@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#050b12">
+  <meta name="referrer" content="no-referrer">
   <title>入口 · 认知—运动行为量化原型</title>
   <style>
     :root {
@@ -285,15 +286,15 @@
         所有实验在本机浏览器运行，默认数据为仿真数据。
       </p>
       <div class="actions">
-        <a class="btn primary" href="web/index.html" target="_blank" rel="noopener">打开实验</a>
-        <a class="btn" href="analysis/results/final_report.md" target="_blank" rel="noopener">阅读最终报告</a>
-        <a class="btn" href="README.md" target="_blank" rel="noopener">查看 README</a>
+        <a class="btn primary" href="web/index.html" target="_blank" rel="noopener noreferrer">打开实验</a>
+        <a class="btn" href="analysis/results/final_report.md" target="_blank" rel="noopener noreferrer">阅读最终报告</a>
+        <a class="btn" href="README.md" target="_blank" rel="noopener noreferrer">查看 README</a>
       </div>
       <div class="badges">
         <span>演示数据（仿真）</span>
         <span>非医疗器械 · 不用于诊断或治疗</span>
         <span>无网络 · 无后端</span>
-        <span>data_version 1.4</span>
+        <span>data_version 1.5</span>
       </div>
     </header>
 
@@ -307,8 +308,8 @@
         <span>Fitts TP · bit/s</span>
       </div>
       <div class="metric">
-        <strong>99/99</strong>
-        <span>最终全链路 E2E</span>
+        <strong>14/14</strong>
+        <span>静态/数据自检 · 2026-12-01</span>
       </div>
       <div class="metric">
         <strong>10</strong>
@@ -322,32 +323,32 @@
     </div>
 
     <section class="grid" aria-label="快捷入口">
-      <a class="card" href="web/index.html" target="_blank" rel="noopener">
+      <a class="card" href="web/index.html" target="_blank" rel="noopener noreferrer">
         <span class="index">01</span>
         <h3>实验端</h3>
         <p>知情同意 → 校准 → SRT → Go/No-Go → 指向 → Fitts → 30 秒追踪。</p>
       </a>
-      <a class="card" href="analysis/results/final_report.md" target="_blank" rel="noopener">
+      <a class="card" href="analysis/results/final_report.md" target="_blank" rel="noopener noreferrer">
         <span class="index">02</span>
         <h3>最终报告</h3>
         <p>四章报告：系统实现、实验验证、结果讨论、医学用途与 AI 边界。</p>
       </a>
-      <a class="card" href="analysis/results/test_summary.md" target="_blank" rel="noopener">
+      <a class="card" href="analysis/results/test_summary.md" target="_blank" rel="noopener noreferrer">
         <span class="index">03</span>
         <h3>测试汇总</h3>
-        <p>99/99 全链路、27/27 Phase 2/3、60/60 自检、4/4 复现哈希。</p>
+        <p>14/14 自检、21 特征、10 图、4/4 复现哈希；历史 E2E 记录已标注为待复核。</p>
       </a>
-      <a class="card" href="analysis/results/compliance.md" target="_blank" rel="noopener">
+      <a class="card" href="analysis/results/compliance.md" target="_blank" rel="noopener noreferrer">
         <span class="index">04</span>
         <h3>合规声明</h3>
-        <p>离线、无外链、无商业名称、无主题计时器与数据隐私边界。</p>
+        <p>离线、无外链、无商业名称、无 setTimeout 计时与数据隐私边界。</p>
       </a>
-      <a class="card" href="analysis/figures/fig07_fitts_mtid.png" target="_blank" rel="noopener">
+      <a class="card" href="analysis/figures/fig07_fitts_mtid.png" target="_blank" rel="noopener noreferrer">
         <span class="index">05</span>
         <h3>结果图表</h3>
         <p>查看 Fitts MT–ID 回归图；项目内共 10 张 300 dpi PNG。</p>
       </a>
-      <a class="card" href="README.md" target="_blank" rel="noopener">
+      <a class="card" href="README.md" target="_blank" rel="noopener noreferrer">
         <span class="index">06</span>
         <h3>运行与数据字典</h3>
         <p>三条核心命令、四张 CSV 字段、21 个特征与复现方式。</p>
@@ -357,7 +358,7 @@
     <div class="package">
       <span>完整成品压缩包：</span>
       <code>outputs/motor-cog-probe-final.zip</code>
-      <span>（位于工作区根目录）</span>
+      <span>（位于 outputs/ 目录）</span>
     </div>
 
     <footer>

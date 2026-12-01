@@ -175,7 +175,13 @@
 
   function browserLabel(userAgent) {
     var ua = String(userAgent || '');
-    return ua ? 'Chromium 内核' : '未知';
+    if (!ua) return '未知';
+    if (/Firefox\//.test(ua)) return 'Gecko 内核';
+    if (/Edg\//.test(ua) || /OPR\//.test(ua) || /Chrome\//.test(ua) || /Chromium\//.test(ua)) {
+      return 'Chromium 内核';
+    }
+    if (/Safari\//.test(ua)) return 'WebKit 内核';
+    return '未知内核';
   }
 
   function addSeconds(baseMs, seconds) {
