@@ -60,7 +60,8 @@ def png_dpi(path: Path) -> int | None:
 def main() -> int:
     required = [
         "index.html", "README.md", "LICENSE.txt", "report_template.md",
-        "web/index.html", "web/styles.css",
+        "web/index.html", "web/styles.css", "web/manifest.json", "web/sw.js",
+        "web/icons/icon-192.png", "web/icons/icon-512.png",
         "web/js/stats.js", "web/js/storage.js", "web/js/pointing.js",
         "web/js/fitts.js", "web/js/tracking.js", "web/js/tasks.js", "web/js/main.js",
         "analysis/requirements.txt", "analysis/src/preprocess.py", "analysis/src/features.py",
@@ -101,6 +102,42 @@ def main() -> int:
             if not target.exists():
                 broken.append(f"{html.relative_to(ROOT)} -> {ref}")
     check("HTML 本地资源存在", not broken, ", ".join(broken) if broken else "链接全部有效")
+
+    # 3.5 PWA（离线实验）约束：manifest 有效、图标存在、SW 为同源 cache-first。
+    sw_path = ROOT / "web" / "sw.js"
+    sw_body = sw_path.read_text(encoding="utf-8") if sw_path.is_file() else ""
+    sw_problems = []
+    if re.search(r"https?://", sw_body, re.I):
+        sw_problems.append("SW 含外部 URL")
+    if not re.search(r"var\s+CACHE\s*=\s*'mcp-web-v\d+'", sw_body):
+        sw_problems.append("SW 缺少版本化缓存常量 CACHE")
+    if "caches.match" not in sw_body:
+        sw_problems.append("SW 未使用 cache-first（caches.match）")
+    if re.search(r"\beval\s*\(|\bsetTimeout\s*\(|\bsetInterval\s*\(", sw_body):
+        sw_problems.append("SW 含定时器/eval")
+    check("Service Worker 离线约束（同源 cache-first/版本化缓存）", not sw_problems,
+          ", ".join(sw_problems) if sw_problems else "约束满足")
+
+    manifest_ok = False
+    manifest_detail = "manifest.json 缺失或无效"
+    try:
+        manifest = json.loads((ROOT / "web" / "manifest.json").read_text(encoding="utf-8"))
+        icons = manifest.get("icons", [])
+        icons_exist = all((ROOT / "web" / icon.get("src", "")).is_file() for icon in icons)
+        if manifest.get("name") and manifest.get("start_url") and icons and icons_exist:
+            manifest_ok = True
+            manifest_detail = f"{len(icons)} 个图标就绪"
+        elif not icons_exist:
+            manifest_detail = "manifest 引用的图标文件缺失"
+    except (OSError, ValueError) as exc:
+        manifest_detail = f"JSON 解析失败: {exc}"
+    check("PWA manifest 有效且图标就绪", manifest_ok, manifest_detail)
+
+    index_html = text(ROOT / "web" / "index.html")
+    check("实验端挂载 manifest 并注册 SW",
+          'rel="manifest"' in index_html
+          and "serviceWorker" in text(ROOT / "web" / "js" / "main.js"),
+          "manifest link + serviceWorker 注册")
 
     # 4. 数据表头与来源
     expected = {
