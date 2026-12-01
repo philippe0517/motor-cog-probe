@@ -252,6 +252,8 @@
     var pointing = ofTask('pointing');
     var fitts = ofTask('fitts');
     var tracking = ofTask('tracking');
+    var stroop = ofTask('stroop');
+    var nback = ofTask('nback');
     return {
       calibration: calibration.length,
       srtPractice: practice(srt),
@@ -263,6 +265,10 @@
       fittsPractice: practice(fitts),
       fittsFormal: formal(fitts),
       trackingFormal: formal(tracking),
+      stroopPractice: practice(stroop),
+      stroopFormal: formal(stroop),
+      nbackPractice: practice(nback),
+      nbackFormal: formal(nback),
       total: trials.length
     };
   }

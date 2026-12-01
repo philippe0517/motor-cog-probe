@@ -107,6 +107,17 @@
         <div id="fittsTarget" class="fitts-target hidden" aria-hidden="true"></div>
         <div id="trackingTarget" class="tracking-target hidden" aria-hidden="true"></div>
         <div id="aimCursor" class="aim-cursor hidden" aria-hidden="true"></div>
+        <div id="stroopWord" class="stroop-word hidden" aria-hidden="true"></div>
+        <div id="stroopButtons" class="choice-buttons hidden">
+          <button type="button" data-color="red">红</button>
+          <button type="button" data-color="green">绿</button>
+          <button type="button" data-color="blue">蓝</button>
+        </div>
+        <div id="nbackLetter" class="nback-letter hidden" aria-hidden="true"></div>
+        <div id="nbackButtons" class="choice-buttons hidden">
+          <button type="button" data-answer="match">匹配</button>
+          <button type="button" data-answer="mismatch">不匹配</button>
+        </div>
         <div id="taskFeedback" class="feedback hidden" aria-live="polite"></div>
       </div>
 
@@ -135,6 +146,8 @@
         <div id="pointingResults" class="pointing-results"></div>
         <div id="fittsResults" class="pointing-results"></div>
         <div id="trackingResults" class="pointing-results"></div>
+        <div id="stroopResults" class="pointing-results"></div>
+        <div id="nbackResults" class="pointing-results"></div>
 
         <div class="button-row">
           <button id="resultsExportBtn" class="secondary">导出 CSV</button>

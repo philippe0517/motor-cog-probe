@@ -26,6 +26,19 @@
   var TRACKING_PERIOD_MS = 6000;
   var TRACKING_TARGET_R = 40;
   var TRAJECTORY_MIN_MS = 8;
+  var STROOP_PRACTICE = 4;
+  var STROOP_FORMAL = 30;
+  var STROOP_STIM_MS = 2500;
+  var NBACK_PRACTICE = 4;
+  var NBACK_FORMAL = 24;
+  var NBACK_STIM_MS = 2000;
+  var NBACK_N = 2;
+  // Stroop 刺激用固定调色板：语义词（红/绿/蓝）与墨色（ink）独立随机组合。
+  var STROOP_WORDS = ['红', '绿', '蓝'];
+  var STROOP_INKS = ['red', 'green', 'blue'];
+  var STROOP_INK_HEX = { red: '#e4574f', green: '#35e0a6', blue: '#5aa2e8' };
+  // N-back 字母池：避免外形易混淆的字母，降低读误对工作记忆测量的污染。
+  var NBACK_LETTERS = ['B', 'F', 'H', 'K', 'M', 'Q', 'R', 'T'];
 
   var T = {};
   var initialized = false;
@@ -80,6 +93,10 @@
     T.fittsTarget.classList.add('hidden');
     T.trackingTarget.classList.add('hidden');
     T.aimCursor.classList.add('hidden');
+    T.stroopWord.classList.add('hidden');
+    T.stroopButtons.classList.add('hidden');
+    T.nbackLetter.classList.add('hidden');
+    T.nbackButtons.classList.add('hidden');
     T.feedback.classList.add('hidden');
   }
 
@@ -105,6 +122,12 @@
         ' · 正式 ' + Math.min(c.fittsFormal, FITTS_FORMAL) + '/' + FITTS_FORMAL;
     } else if (currentTask === 'tracking') {
       T.progress.textContent = '追踪 ' + Math.min(c.trackingFormal, 1) + '/1';
+    } else if (currentTask === 'stroop') {
+      T.progress.textContent = '练习 ' + Math.min(c.stroopPractice, STROOP_PRACTICE) + '/' + STROOP_PRACTICE +
+        ' · 正式 ' + Math.min(c.stroopFormal, STROOP_FORMAL) + '/' + STROOP_FORMAL;
+    } else if (currentTask === 'nback') {
+      T.progress.textContent = '练习 ' + Math.min(c.nbackPractice, NBACK_PRACTICE) + '/' + NBACK_PRACTICE +
+        ' · 正式 ' + Math.min(c.nbackFormal, NBACK_FORMAL) + '/' + NBACK_FORMAL;
     }
   }
 
@@ -175,12 +198,28 @@
     T.title.textContent = '任务五 · 持续追踪';
     T.progress.textContent = '追踪 ' + Math.min(c.trackingFormal, 1) + '/1';
     T.prepTitle.textContent = '持续追踪';
-    T.prepText.textContent = '屏幕上的圆形目标会沿 Lissajous 路径移动 30 秒，周期 6 秒，目标半径 40px。请用鼠标尽可能贴近目标中心。该任务只做一次，没有练习。';
+    T.prepText.textContent = '屏幕上的圆形目标会沿 Lissajous 路径移动 30 秒，周期 6 秒，目标半径 40px。请用鼠标或手指拖动指针，尽可能贴近目标中心。该任务只做一次，没有练习。';
     T.startBtn.textContent = c.trackingFormal > 0 ? '已完成' : '开始追踪';
+
+  if (kind === 'stroop') {    T.title.textContent = '任务六 · Stroop 色词干扰';
+    T.progress.textContent = '练习 ' + c.stroopPractice + '/' + STROOP_PRACTICE + ' · 正式 ' + c.stroopFormal + '/' + STROOP_FORMAL;
+    T.prepTitle.textContent = 'Stroop 色词干扰';
+    T.prepText.textContent = '屏幕中央会出现一个颜色字（词义与颜色可能不一致，例如红色的“绿”字）。请尽快选择它的墨水颜色：点击下方红/绿/蓝按钮，或按键盘 1/2/3（R/G/B）。每次最多 2.5 秒。共 4 次练习 + 30 次正式试次。';
+    T.startBtn.textContent = (c.stroopPractice > 0 || c.stroopFormal > 0) ? '继续任务' : '开始练习';
+    return;
   }
 
-  function hashString(text) {
-    var hash = 2166136261;
+  if (kind === 'nback') {
+    T.title.textContent = '任务七 · 2-back 工作记忆';
+    T.progress.textContent = '练习 ' + c.nbackPractice + '/' + NBACK_PRACTICE + ' · 正式 ' + c.nbackFormal + '/' + NBACK_FORMAL;
+    T.prepTitle.textContent = '2-back 工作记忆';
+    T.prepText.textContent = '屏幕会逐个出现字母。判断当前字母是否与往前第 2 个字母相同：相同点击“匹配”（键盘 M），不同点击“不匹配”（键盘 N）。每次最多 2 秒。共 4 次练习 + 24 次正式试次。';
+    T.startBtn.textContent = (c.nbackPractice > 0 || c.nbackFormal > 0) ? '继续任务' : '开始练习';
+    return;
+  }
+  }
+
+  function hashString(text) {    var hash = 2166136261;
     for (var i = 0; i < text.length; i += 1) {
       hash ^= text.charCodeAt(i);
       hash = Math.imul(hash, 16777619);
@@ -272,6 +311,57 @@
       return [{ trial_index: 1, is_practice: 0, stimulus_type: 'tracking' }];
     }
 
+    // Stroop：语义词与墨色独立抽取；约半数一致、半数不一致。
+    // stimulus_type 编码完整刺激信息：'congruent-红-red'（词义-墨色），分析端据此复原条件。
+    if (task === 'stroop') {
+      var randomStroop = mulberry32(hashString(sessionId + '|stroop|v1'));
+      var stroop = [];
+      for (var s = 1; s <= STROOP_PRACTICE + STROOP_FORMAL; s += 1) {
+        var incongruent = randomStroop() < 0.5;
+        var wordIndex = Math.floor(randomStroop() * STROOP_WORDS.length);
+        var inkIndex;
+        if (incongruent) {
+          inkIndex = (wordIndex + 1 + Math.floor(randomStroop() * (STROOP_WORDS.length - 1))) % STROOP_WORDS.length;
+        } else {
+          inkIndex = wordIndex;
+        }
+        var congruent = wordIndex === inkIndex;
+        stroop.push({
+          trial_index: s,
+          is_practice: s <= STROOP_PRACTICE ? 1 : 0,
+          stimulus_type: (congruent ? 'congruent' : 'incongruent') + '-' + STROOP_WORDS[wordIndex] + '-' + STROOP_INKS[inkIndex]
+        });
+      }
+      return stroop;
+    }
+
+    // 2-back：第 i 个字母与第 i-2 个相同即 match。前 NBACK_N 个必然为 mismatch。
+    // match 概率约 0.3；生成不匹配字母时排除 2 步前的字母。
+    if (task === 'nback') {
+      var randomNback = mulberry32(hashString(sessionId + '|nback|v1'));
+      var letters = [];
+      var nback = [];
+      for (var n = 0; n < NBACK_PRACTICE + NBACK_FORMAL; n += 1) {
+        var isMatch = n >= NBACK_N && randomNback() < 0.3;
+        var letter;
+        if (isMatch) {
+          letter = letters[n - NBACK_N];
+        } else {
+          do {
+            letter = NBACK_LETTERS[Math.floor(randomNback() * NBACK_LETTERS.length)];
+          } while (n >= NBACK_N && letter === letters[n - NBACK_N]);
+        }
+        letters.push(letter);
+        nback.push({
+          trial_index: n + 1,
+          is_practice: n < NBACK_PRACTICE ? 1 : 0,
+          stimulus_type: isMatch ? 'match' : 'mismatch',
+          letter: letter
+        });
+      }
+      return nback;
+    }
+
     var randomGng = mulberry32(hashString(sessionId + '|gonogo|v1'));
     var practiceTypes = shuffle(['go', 'go', 'go', 'nogo', 'nogo'], randomGng);
     var formalTypes = [];
@@ -302,6 +392,10 @@
       T.blockText.textContent = '接下来是 40 次正式试次：绿色圆点按空格键，红色圆点不要按。';
     } else if (currentTask === 'pointing') {
       T.blockText.textContent = '接下来是 25 次正式试次。点击随机出现的圆点；点偏也会记录并立即进入下一试次。';
+    } else if (currentTask === 'stroop') {
+      T.blockText.textContent = '接下来是 30 次正式试次。尽快选择屏幕中央颜色字的墨水颜色：点击红/绿/蓝按钮，或按 1/2/3（R/G/B）。';
+    } else if (currentTask === 'nback') {
+      T.blockText.textContent = '接下来是 24 次正式试次。判断当前字母与往前第 2 个是否相同：点击“匹配”（M）或“不匹配”（N）。';
     } else {
       T.blockText.textContent = '接下来是 40 次正式 Fitts 试次：先点底部起点，再尽快点击出现的目标中心。';
     }
@@ -607,7 +701,7 @@
     T.dot.classList.add('hidden');
     T.feedback.classList.add('hidden');
     T.target.classList.add('hidden');
-    var delay = 800 + Math.floor(Math.random() * 1201);
+    var delay = (currentTask === 'stroop' || currentTask === 'nback') ? 700 : 800 + Math.floor(Math.random() * 1201);
     stimulusAt = now + delay;
     T.stage.dataset.state = 'delay';
     T.status.textContent = '等待圆点';
@@ -616,12 +710,28 @@
   function enterStimulus(now) {
     state = 'stimulus';
     stimulusOnset = now;
-    deadline = now + RESPONSE_LIMIT_MS;
+    deadline = now + (currentTask === 'stroop' ? STROOP_STIM_MS
+      : currentTask === 'nback' ? NBACK_STIM_MS
+      : RESPONSE_LIMIT_MS);
     T.fixation.classList.add('hidden');
     T.feedback.classList.add('hidden');
     T.target.classList.add('hidden');
-    T.dot.classList.remove('hidden');
-    T.dot.classList.toggle('nogo', currentTask === 'gonogo' && trial.stimulus_type === 'nogo');
+    if (currentTask === 'stroop') {
+      // stimulus_type 编码为 'congruent-红-red'（条件-词义-墨色），此处复原呈现。
+      var parts = String(trial.stimulus_type).split('-');
+      T.stroopWord.textContent = parts[1];
+      T.stroopWord.style.color = STROOP_INK_HEX[parts[2]] || STROOP_INK_HEX.red;
+      T.stroopWord.classList.remove('hidden');
+      T.stroopButtons.classList.remove('hidden');
+    } else if (currentTask === 'nback') {
+      T.nbackLetter.textContent = trial.letter || '';
+      T.nbackLetter.classList.remove('hidden');
+      T.nbackButtons.classList.remove('hidden');
+    } else {
+      T.dot.classList.add('hidden');
+      T.dot.classList.remove('hidden');
+      T.dot.classList.toggle('nogo', currentTask === 'gonogo' && trial.stimulus_type === 'nogo');
+    }
     T.stage.dataset.state = 'stimulus';
     trialData.delay_ms = Math.round(now - delayStart);
     T.status.textContent = '请反应';
@@ -658,6 +768,13 @@
 
   function registerTimeout() {
     if (!trialData) return;
+    if (currentTask === 'stroop' || currentTask === 'nback') {
+      trialData.miss = 1;
+      trialData.correct = 0;
+      trialData.rt_ms = '';
+      finalizeTrial('超时未响应 · 本次无效');
+      return;
+    }
     if (currentTask === 'srt' || trial.stimulus_type === 'go') {
       trialData.miss = 1;
       trialData.correct = 0;
@@ -669,6 +786,41 @@
     trialData.correct = 1;
     trialData.rt_ms = '';
     finalizeTrial('正确抑制');
+  }
+
+  // Stroop / N-back 的统一响应入口：按钮 pointerdown 与键盘快捷键都走这里。
+  // 注视/等待期响应 = 抢按（premature）；刺激期内响应按是否匹配墨色/2-back 判定。
+  function respondChoice(answer, event) {
+    if (event && typeof event.preventDefault === 'function') event.preventDefault();
+    if (!active) return;
+    if (state === 'fixation' || state === 'delay') {
+      registerPremature();
+      return;
+    }
+    if (state !== 'stimulus' || !trialData) return;
+    var rt = Math.max(0, Math.round(performance.now() - stimulusOnset));
+    trialData.rt_ms = rt;
+    trialData.premature = 0;
+    trialData.miss = 0;
+    var expected;
+    if (currentTask === 'stroop') {
+      expected = String(trial.stimulus_type).split('-')[2];
+    } else if (currentTask === 'nback') {
+      expected = trial.stimulus_type;
+    } else {
+      return;
+    }
+    trialData.correct = answer === expected ? 1 : 0;
+    finalizeTrial((answer === expected ? '正确' : '错误') + ' · ' + rt + ' ms');
+  }
+
+  function onChoiceButtonsDown(event) {
+    if (!active || currentTask !== 'stroop' && currentTask !== 'nback') return;
+    var target = event.target;
+    var button = target && typeof target.closest === 'function' ? target.closest('button') : null;
+    if (!button) return;
+    var answer = button.getAttribute('data-color') || button.getAttribute('data-answer');
+    if (answer) respondChoice(answer, event);
   }
 
   function finalizeTrial(text) {
@@ -684,6 +836,10 @@
     T.dot.classList.add('hidden');
     T.fixation.classList.add('hidden');
     T.target.classList.add('hidden');
+    T.stroopWord.classList.add('hidden');
+    T.stroopButtons.classList.add('hidden');
+    T.nbackLetter.classList.add('hidden');
+    T.nbackButtons.classList.add('hidden');
     T.feedback.textContent = text;
     T.feedback.classList.remove('hidden');
     T.stage.dataset.state = 'feedback';
@@ -1123,9 +1279,20 @@
   }
 
   function onKeyDown(event) {
-    if (!active) return;
+    if (!active || event.repeat) return;
+    var key = String(event.key || '').toLowerCase();
+    if (currentTask === 'stroop') {
+      if (key === '1' || key === 'r') respondChoice('red', event);
+      else if (key === '2' || key === 'g') respondChoice('green', event);
+      else if (key === '3' || key === 'b') respondChoice('blue', event);
+      return;
+    }
+    if (currentTask === 'nback') {
+      if (key === 'm') respondChoice('match', event);
+      else if (key === 'n') respondChoice('mismatch', event);
+      return;
+    }
     if (event.code !== 'Space' && event.key !== ' ') return;
-    if (event.repeat) return;
     event.preventDefault();
     if (state === 'fixation' || state === 'delay') {
       registerPremature();
@@ -1189,6 +1356,14 @@
     }
     if (c.trackingFormal < 1) {
       showPrep('tracking');
+      return;
+    }
+    if (c.stroopFormal < STROOP_FORMAL) {
+      showPrep('stroop');
+      return;
+    }
+    if (c.nbackFormal < NBACK_FORMAL) {
+      showPrep('nback');
       return;
     }
     finishAll();
@@ -1263,6 +1438,10 @@
     T.fittsTarget = $('fittsTarget');
     T.trackingTarget = $('trackingTarget');
     T.aimCursor = $('aimCursor');
+    T.stroopWord = $('stroopWord');
+    T.stroopButtons = $('stroopButtons');
+    T.nbackLetter = $('nbackLetter');
+    T.nbackButtons = $('nbackButtons');
     T.prep = $('taskPrep');
     T.prepTitle = $('taskPrepTitle');
     T.prepText = $('taskPrepText');
@@ -1280,6 +1459,8 @@
     T.stage.addEventListener('pointermove', onPointerMove, { passive: true });
     T.stage.addEventListener('pointerdown', onPointingDown);
     T.stage.addEventListener('pointerdown', onFittsTargetDown);
+    T.stroopButtons.addEventListener('pointerdown', onChoiceButtonsDown);
+    T.nbackButtons.addEventListener('pointerdown', onChoiceButtonsDown);
     T.target.addEventListener('pointerdown', onCalibrationDown);
     T.fittsStart.addEventListener('pointerdown', onFittsStartDown);
     document.addEventListener('keydown', onKeyDown, { passive: false });

@@ -766,6 +766,58 @@ button.danger:hover:not(:disabled) {
   text-shadow: 0 0 26px rgba(53, 224, 166, 0.2);
 }
 
+/* Stroop 色词与 N-back 字母（大号刺激，固定占位避免布局跳动） */
+
+.stroop-word {
+  font-size: clamp(3rem, 9vw, 5rem);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-shadow: 0 0 34px rgba(0, 0, 0, 0.55);
+}
+
+.nback-letter {
+  font-size: clamp(2.6rem, 8vw, 4.2rem);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  text-shadow: 0 0 30px rgba(53, 224, 166, 0.18);
+}
+
+/* 响应按钮组：Stroop 三色键 / N-back 匹配二键，触控目标 ≥ 52px */
+
+.choice-buttons {
+  display: flex;
+  gap: 14px;
+  justify-content: center;
+  margin-top: 34px;
+}
+
+.choice-buttons button {
+  min-width: 108px;
+  min-height: 52px;
+  padding: 12px 22px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: rgba(10, 16, 23, 0.9);
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 650;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.choice-buttons button:hover { border-color: var(--accent); }
+
+.choice-buttons button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.choice-buttons button[data-color="red"] { color: #e4574f; }
+.choice-buttons button[data-color="green"] { color: var(--accent); }
+.choice-buttons button[data-color="blue"] { color: #5aa2e8; }
+
+.choice-buttons button[data-answer="match"] { color: var(--accent); }
+.choice-buttons button[data-answer="mismatch"] { color: var(--amber); }
+
 .task-status {
   min-height: 2.2em;
   padding-top: 10px;
@@ -1077,5 +1129,14 @@ body.demo .screen {
 
   .task-progress {
     font-size: 12px;
+  }
+
+  .choice-buttons {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .choice-buttons button {
+    min-width: 88px;
   }
 }

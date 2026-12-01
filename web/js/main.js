@@ -131,7 +131,9 @@
       countCard('Go/No-Go 正式', c.gngFormal + ' / 40', '练习 ' + c.gngPractice + ' / 5') +
       countCard('指向正式', c.pointingFormal + ' / 25', '练习 ' + c.pointingPractice + ' / 5') +
       countCard('Fitts 正式', c.fittsFormal + ' / 40', '练习 ' + c.fittsPractice + ' / 5') +
-      countCard('追踪正式', c.trackingFormal + ' / 1', '30 秒 Lissajous');
+      countCard('追踪正式', c.trackingFormal + ' / 1', '30 秒 Lissajous') +
+      countCard('Stroop 正式', c.stroopFormal + ' / 30', '练习 ' + c.stroopPractice + ' / 4') +
+      countCard('2-back 正式', c.nbackFormal + ' / 24', '练习 ' + c.nbackPractice + ' / 4');
 
     els.continueBtn.classList.toggle('hidden', complete);
     els.continueBtn.textContent = c.total > 0 ? '继续实验' : '开始实验';
@@ -359,6 +361,71 @@
         '<p class="empty-note">尚无正式追踪数据；完成 30 秒追踪后此处显示误差曲线。</p>';
     }
 
+    // Stroop：仅统计正式试次；干扰效应 = 不一致平均 RT − 一致平均 RT（只含答对试次的 RT）。
+    var stroopFormal = (trials || []).filter(function (row) {
+      return row.task === 'stroop' && Number(row.is_practice) === 0;
+    });
+    if (stroopFormal.length) {
+      function stroopMeanRt(rows) {
+        if (!rows.length) return null;
+        var sum = 0;
+        rows.forEach(function (row) { sum += Number(row.rt_ms); });
+        return sum / rows.length;
+      }
+      var stroopCorrect = stroopFormal.filter(function (row) { return Number(row.correct) === 1 && row.rt_ms !== '' && row.rt_ms !== null; });
+      var stroopCongruent = stroopCorrect.filter(function (row) { return String(row.stimulus_type).indexOf('congruent-') === 0; });
+      var stroopIncongruent = stroopCorrect.filter(function (row) { return String(row.stimulus_type).indexOf('incongruent-') === 0; });
+      var congruentRt = stroopMeanRt(stroopCongruent);
+      var incongruentRt = stroopMeanRt(stroopIncongruent);
+      var stroopRows = [
+        metric('正确率', stroopCorrect.length + ' / ' + stroopFormal.length + '（' + pct(stroopCorrect.length, stroopFormal.length) + '）'),
+        metric('一致条件平均 RT', congruentRt === null ? '—' : Fitts.fmt(congruentRt, 0) + ' ms（n=' + stroopCongruent.length + '）'),
+        metric('不一致条件平均 RT', incongruentRt === null ? '—' : Fitts.fmt(incongruentRt, 0) + ' ms（n=' + stroopIncongruent.length + '）'),
+        metric('Stroop 干扰效应', congruentRt === null || incongruentRt === null ? '—' : Fitts.fmt(incongruentRt - congruentRt, 0) + ' ms'),
+        metric('正式试次', stroopFormal.length + ' / 30')
+      ];
+      els.stroopResults.innerHTML =
+        '<div class="results-subhead"><h2>Stroop 色词干扰</h2>' +
+        '<p>词义与墨色一致 / 不一致 · RT 仅统计答对试次</p></div>' +
+        '<div class="result-grid pointing-grid">' +
+        resultCard('Stroop 色词干扰', '干扰效应为不一致与一致条件的平均反应时之差；RT 剔除答错与超时试次', stroopRows) +
+        '</div>';
+    } else {
+      els.stroopResults.innerHTML =
+        '<div class="results-subhead"><h2>Stroop 色词干扰</h2></div>' +
+        '<p class="empty-note">尚无正式 Stroop 试次；完成任务六后此处显示干扰效应。</p>';
+    }
+
+    // 2-back：正确率与响应 RT；超时未响应记 miss 并计入正确率分母。
+    var nbackFormal = (trials || []).filter(function (row) {
+      return row.task === 'nback' && Number(row.is_practice) === 0;
+    });
+    if (nbackFormal.length) {
+      var nbackCorrect = nbackFormal.filter(function (row) { return Number(row.correct) === 1; });
+      var nbackResponded = nbackCorrect.filter(function (row) { return row.rt_ms !== '' && row.rt_ms !== null; });
+      var nbackRtSum = 0;
+      nbackResponded.forEach(function (row) { nbackRtSum += Number(row.rt_ms); });
+      var nbackMatch = nbackFormal.filter(function (row) { return row.stimulus_type === 'match'; }).length;
+      var nbackTimeout = nbackFormal.filter(function (row) { return row.rt_ms === '' || row.rt_ms === null; }).length;
+      var nbackRows = [
+        metric('正确率', nbackCorrect.length + ' / ' + nbackFormal.length + '（' + pct(nbackCorrect.length, nbackFormal.length) + '）'),
+        metric('正确响应平均 RT', nbackResponded.length ? Fitts.fmt(nbackRtSum / nbackResponded.length, 0) + ' ms' : '—'),
+        metric('match 试次', nbackMatch + ' · mismatch ' + (nbackFormal.length - nbackMatch)),
+        metric('超时未响应', nbackTimeout + ' 次'),
+        metric('正式试次', nbackFormal.length + ' / 24')
+      ];
+      els.nbackResults.innerHTML =
+        '<div class="results-subhead"><h2>2-back 工作记忆</h2>' +
+        '<p>当前字母与往前第 2 个比较 · 超时未响应计入错误</p></div>' +
+        '<div class="result-grid pointing-grid">' +
+        resultCard('2-back 工作记忆', '正确率含超时；RT 仅统计答对且在窗口内响应的试次', nbackRows) +
+        '</div>';
+    } else {
+      els.nbackResults.innerHTML =
+        '<div class="results-subhead"><h2>2-back 工作记忆</h2></div>' +
+        '<p class="empty-note">尚无正式 2-back 试次；完成任务七后此处显示正确率与 RT。</p>';
+    }
+
     els.resultsExportBtn.classList.toggle('hidden', !!demo);
     els.resultsExportPanel.classList.add('hidden');
     exitFullscreen();
@@ -463,6 +530,8 @@
     els.pointingResults = $('pointingResults');
     els.fittsResults = $('fittsResults');
     els.trackingResults = $('trackingResults');
+    els.stroopResults = $('stroopResults');
+    els.nbackResults = $('nbackResults');
     els.resultsSource = $('resultsSource');
     els.resultsHomeBtn = $('resultsHomeBtn');
     els.resultsExportBtn = $('resultsExportBtn');
