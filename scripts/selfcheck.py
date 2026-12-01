@@ -11,7 +11,8 @@
 5. 10 张 PNG 存在且为 300 dpi；
 6. 分析结果包含 21 个特征，AUC 在合理范围；
 7. CSV 导出包含公式注入防护；
-8. 前端只保存浏览器内核标签，不保存完整 UA。
+8. 前端只保存浏览器内核标签，不保存完整 UA；
+9. 共享 UI helper（全屏控制）不跨文件逐字重复。
 
 退出码 0 表示全部通过，1 表示存在失败项。
 """
@@ -182,6 +183,17 @@ def main() -> int:
           "避免逐点重写 localStorage")
     check("页面隐藏/退出全屏中断任务", "visibilitychange" in text(ROOT / "web/js/tasks.js")
           and "fullscreenchange" in text(ROOT / "web/js/tasks.js"), "已绑定中断处理")
+
+    # 8. 前端去重：共享 helper 只定义一次
+    js_sources = {p.name: text(p) for p in sorted((ROOT / "web/js").glob("*.js"))}
+    dup_helpers = {
+        name: sorted(fname for fname, src in js_sources.items()
+                     if f"function {name}(" in src)
+        for name in ("requestFullscreen", "exitFullscreen")
+    }
+    single = all(len(files) == 1 for files in dup_helpers.values())
+    check("全屏 helper 无跨文件重复", single,
+          "; ".join(f"{name}: {files}" for name, files in dup_helpers.items()) if not single else "仅 main.js 定义")
 
     failures = [item for item in RESULTS if not item[0]]
     for ok, name, detail in RESULTS:

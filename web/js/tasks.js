@@ -71,15 +71,6 @@
     }
   }
 
-  function requestFullscreen() {
-    if (document.fullscreenElement) return;
-    var element = document.documentElement;
-    if (element.requestFullscreen) {
-      var result = element.requestFullscreen();
-      if (result && typeof result.catch === 'function') result.catch(function () {});
-    }
-  }
-
   function hideStimuli() {
     T.dot.classList.add('hidden');
     T.fixation.classList.add('hidden');
@@ -1147,7 +1138,7 @@
 
   function onPrepStart() {
     if (!currentTask) return;
-    requestFullscreen();
+    global.UI.requestFullscreen();
     if (currentTask === 'calibration') {
       beginCalibration();
     } else {

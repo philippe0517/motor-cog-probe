@@ -9,7 +9,7 @@ python analysis/src/run_all.py
 
 ## 1. 静态/数据自检
 
-`python scripts/selfcheck.py`：**14/14 项通过**。
+`python scripts/selfcheck.py`：**15/15 项通过**。
 
 - 交付文件齐全（20 个核心文件）。
 - 前端无外链、无 `fetch` / XHR / WebSocket、无 `setTimeout` / `setInterval` 计时、无 `eval` / `new Function`。

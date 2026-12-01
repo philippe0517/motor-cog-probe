@@ -45,6 +45,7 @@
     var element = document.documentElement;
     if (element.requestFullscreen) {
       var result = element.requestFullscreen();
+      // 用户拒绝全屏授权不是错误状态：应用以普通窗口继续运行，故静默处理。
       if (result && typeof result.catch === 'function') result.catch(function () {});
     }
   }
@@ -489,6 +490,12 @@
       showConsent();
     }
   }
+
+  // 共享 UI 工具：main.js 最后加载，任务引擎（tasks.js）在运行时调用。
+  global.UI = {
+    requestFullscreen: requestFullscreen,
+    exitFullscreen: exitFullscreen
+  };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
